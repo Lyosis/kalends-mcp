@@ -11,9 +11,16 @@ enum AgentCommands {
             report("register", "REFUSED — \(refusal)")
             return false
         }
+        let wasRegistered = ServiceControl.status == .enabled
         do {
             try ServiceControl.register()
             report("register", "ok")
+            if wasRegistered {
+                // Registering again leaves a running helper as it is.
+                report(
+                    "note",
+                    "already registered: a helper still running an older copy switches to this one after its next request")
+            }
         } catch {
             report("register", "FAILED — \(error.localizedDescription)")
             report("hint", ServiceControl.hint(for: error))

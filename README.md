@@ -126,6 +126,16 @@ Moving the app *after* registering the helper breaks it the same way, and
 nothing can detect that afterwards: remove the helper first, move the app, then
 install the helper again from the window.
 
+**Updating** is replacing the app at the same place: move the old one to the
+Trash and put the new one where it was, or drag the new one over it. Leave the
+helper registered, and calendar access stays granted. Registering again does
+not restart a helper that is running, so the helper watches its own
+executable: the first request after the update is still answered by the old
+version, which then exits once no other request is under way, and launchd
+starts the new one for the next. A fix in the new version therefore applies
+from the second request on. Overwriting the executable in place (`cp` onto the
+file itself) is not seen; replace the whole app.
+
 The helper never asks for calendar access itself: it is granted here. A process
 that is already running never sees the permission change — macOS keeps the
 status it read first, either way — so the helper checks it in a new process at
