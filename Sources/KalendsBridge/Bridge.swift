@@ -17,41 +17,50 @@ func runBridge() async {
     let helper = HelperConnection(queue: queue)
     let pending = PendingReplies()
 
-    do {
-        for try await line in FileHandle.standardInput.bytes.lines {
-            let message = line.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !message.isEmpty else { continue }
+    /// Sends one line from the client to the helper, and its reply back.
+    func forward(_ line: String) {
+        // Also drops the \r of a \r\n ending.
+        let message = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !message.isEmpty else { return }
 
-            let request = xpc_dictionary_create(nil, nil, 0)
-            xpc_dictionary_set_string(request, IPCKey.request, message)
+        let request = xpc_dictionary_create(nil, nil, 0)
+        xpc_dictionary_set_string(request, IPCKey.request, message)
 
-            // Asynchronous so a slow calendar query cannot stall the messages
-            // queued behind it; JSON-RPC matches replies by id, not by order.
-            pending.enter()
-            let peer = XPCBox(helper.current())
-            xpc_connection_send_message_with_reply(peer.value, request, queue) { reply in
-                defer { pending.leave() }
-                guard xpc_get_type(reply) == XPC_TYPE_DICTIONARY else {
-                    log("the helper did not reply — answering the request with an error")
-                    helper.noteFailure(reply, on: peer.value)
-                    // Never resent: a change the helper did carry out before
-                    // it went away would be made twice. The client decides.
-                    if let error = BridgeReply.unreachable(answering: message) {
-                        output.send(error)
-                    }
-                    return
+        // Asynchronous so a slow calendar query cannot stall the messages
+        // queued behind it; JSON-RPC matches replies by id, not by order.
+        pending.enter()
+        let peer = XPCBox(helper.current())
+        xpc_connection_send_message_with_reply(peer.value, request, queue) { reply in
+            defer { pending.leave() }
+            guard xpc_get_type(reply) == XPC_TYPE_DICTIONARY else {
+                log("the helper did not reply — answering the request with an error")
+                helper.noteFailure(reply, on: peer.value)
+                // Never resent: a change the helper did carry out before
+                // it went away would be made twice. The client decides.
+                if let error = BridgeReply.unreachable(answering: message) {
+                    output.send(error)
                 }
-                guard let raw = xpc_dictionary_get_string(reply, IPCKey.response),
-                      let response = String(validatingCString: raw)
-                else {
-                    return  // A notification: nothing to write back.
-                }
-                output.send(response)
+                return
             }
+            guard let raw = xpc_dictionary_get_string(reply, IPCKey.response),
+                  let response = String(validatingCString: raw)
+            else {
+                return  // A notification: nothing to write back.
+            }
+            output.send(response)
+        }
+    }
+
+    // Split at \n only, never with `.lines`: see LineBuffer.
+    var lines = LineBuffer()
+    do {
+        for try await byte in FileHandle.standardInput.bytes {
+            if let line = lines.feed(byte) { forward(line) }
         }
     } catch {
         log("stdin ended with an error: \(error)")
     }
+    if let last = lines.finish() { forward(last) }
 
     // stdin is closed, but replies may still be in flight. Leaving now would
     // drop them, which looks to the client like a request that never returned.

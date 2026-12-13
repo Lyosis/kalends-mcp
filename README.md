@@ -134,7 +134,9 @@ executable: the first request after the update is still answered by the old
 version, which then exits once no other request is under way, and launchd
 starts the new one for the next. A fix in the new version therefore applies
 from the second request on. Overwriting the executable in place (`cp` onto the
-file itself) is not seen; replace the whole app.
+file itself) is not seen; replace the whole app. The bridge does not restart
+itself: the client starts it once per session and keeps it, so **restart Claude
+Desktop after updating** for the new bridge to be used.
 
 The helper never asks for calendar access itself: it is granted here. A process
 that is already running never sees the permission change — macOS keeps the
