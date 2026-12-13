@@ -242,6 +242,20 @@ INSTALLED="$(codesign -dvv "$DESTINATION" 2>&1)"
 echo "signed   $(sed -n '/^Authority=/{s/^Authority=//p;q;}' <<<"$INSTALLED")"
 echo "         $(sed -En '/^(Signature|Timestamp)=/{p;q;}' <<<"$INSTALLED")"
 echo
-echo "next:"
-echo "  '$DESTINATION/Contents/MacOS/kalends-mcp' --register-agent"
-echo "  bridge: $DESTINATION/Contents/MacOS/kalends-mcp-bridge"
+# The helper refuses to register outside an Applications folder (see
+# BundleLocation), so only suggest it where it will work. A hint, not a check:
+# the binary is what refuses.
+INSTALLED_IN="$(cd "$INSTALL_DIR" && pwd -P)"
+USER_APPLICATIONS="$(cd "$HOME/Applications" 2>/dev/null && pwd -P || echo "$HOME/Applications")"
+case "$INSTALLED_IN" in
+	/Applications | /Applications/* | "$USER_APPLICATIONS" | "$USER_APPLICATIONS"/*)
+		echo "next:"
+		echo "  '$DESTINATION/Contents/MacOS/kalends-mcp' --register-agent"
+		echo "  bridge: $DESTINATION/Contents/MacOS/kalends-mcp-bridge"
+		;;
+	*)
+		echo "next:"
+		echo "  move Kalends.app into /Applications or ~/Applications, then open it there:"
+		echo "  the helper refuses to register from $INSTALL_DIR"
+		;;
+esac

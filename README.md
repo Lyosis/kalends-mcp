@@ -4,12 +4,52 @@ A calendar MCP server for macOS. Kalends gives Claude access to the Calendar
 app — iCloud calendars included — the way the Google Calendar connector does,
 but reading the calendar database already on your Mac rather than a web API.
 
-> **Status: work in progress. No installer yet.**
-> The architecture, the permission model, all eight tools and the client
-> policy work end to end, verified against real calendars. What is missing:
-> an installer and notarisation, so installing today means building it
-> yourself. Read [SECURITY.md](SECURITY.md) before you do — it says plainly
-> what the client policy protects and what it does not.
+> **Status: 0.1.0, the first release.** Signed with a Developer ID and
+> notarised by Apple. Read [SECURITY.md](SECURITY.md) before installing — it
+> says plainly what the client policy protects and what it does not.
+
+## Installing
+
+Requires macOS 14.4 or later on Apple Silicon, and Claude Desktop: it is the
+only client Kalends accepts.
+
+1. Download `Kalends-<version>.zip` from the
+   [releases](https://github.com/Lyosis/kalends-mcp/releases), and check it
+   against the SHA-256 published with the release:
+   `shasum -a 256 Kalends-<version>.zip`.
+2. Unzip it and **move `Kalends.app` into `/Applications` or `~/Applications`
+   before opening it** — see [the setup window](#the-setup-window) for why.
+3. Open it, and confirm that you want to open an app downloaded from the
+   internet.
+4. Under **Calendar access**, click **Grant…** and allow access when macOS asks.
+5. Under **Helper**, click **Install**. macOS may notify you of a new
+   background item; if it asks for approval, the window says so and where.
+6. Click **Copy** under the configuration line, quit Claude Desktop, paste the
+   line inside `"mcpServers"` in
+   `~/Library/Application Support/Claude/claude_desktop_config.json` —
+   creating `"mcpServers": { }` if the file has none, and separating it from
+   any other server with a comma — and start Claude Desktop again.
+
+To check from Claude, ask it to run `check_access`; from a terminal,
+`~/Applications/Kalends.app/Contents/MacOS/kalends-mcp --selftest` (or the
+same path under `/Applications`).
+
+**Updating:** replace the app where it is and restart Claude Desktop — see
+*Updating* under [the setup window](#the-setup-window) for what happens to the
+helper.
+
+**Uninstalling:**
+
+1. Open `Kalends.app` and, under **Helper**, click **Remove**.
+2. Move `Kalends.app` to the Trash.
+3. Remove the `"kalends"` entry from Claude Desktop's configuration, with
+   Claude Desktop quit.
+4. Optionally, forget the calendar permission:
+   `tccutil reset Calendar com.wilfrid.B.kalends`.
+
+The change journal, `~/Library/Logs/kalends-writes.log`, is left in place: it
+is your record of what was changed. Delete it yourself if you no longer want
+it.
 
 ## Tools
 
@@ -180,8 +220,8 @@ Then add the bridge to Claude Desktop's configuration,
 ```
 
 **Quit Claude Desktop before editing that file**, then start it again. It keeps
-the configuration in memory and rewrites the whole file often: an entry added
-while it runs was measured gone within seconds.
+the configuration in memory and can write the whole file back while it runs,
+which would drop an entry added in the meantime.
 
 `--sign` takes a certificate name or its SHA-1 fingerprint. Use the fingerprint
 once you hold two certificates with the same name — typically an old Developer
