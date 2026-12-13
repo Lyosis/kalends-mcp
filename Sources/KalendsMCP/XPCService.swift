@@ -72,7 +72,10 @@ private func accept(_ connection: xpc_connection_t, server: Server) {
         }
 
         let incoming = XPCBox(event)
+        // Counted from here, before any work, so the agent never exits under it.
+        AgentRestart.begin()
         Task {
+            defer { AgentRestart.finish(on: peer.value) }
             guard let reply = xpc_dictionary_create_reply(incoming.value) else { return }
             // A refused connection is answered rather than cut: cancelling it
             // left the client waiting on replies that never came, with nothing
@@ -88,7 +91,6 @@ private func accept(_ connection: xpc_connection_t, server: Server) {
                 xpc_dictionary_set_string(reply, IPCKey.response, response)
             }
             xpc_connection_send_message(peer.value, reply)
-            AgentRestart.afterReply(on: peer.value)
         }
     }
 
