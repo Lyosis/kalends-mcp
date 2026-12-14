@@ -7,6 +7,9 @@ enum WholeNumber {
     /// message.
     static func read(_ arguments: JSONValue, _ key: String, unit: String) throws -> Int? {
         guard let value = arguments[key] else { return nil }
+        // An integer is taken as is: through a Double, one above 2^53 would
+        // come back as a neighbour.
+        if case .int(let whole) = value { return whole }
         guard let number = value.doubleValue,
               number.rounded() == number,
               let whole = Int(exactly: number)

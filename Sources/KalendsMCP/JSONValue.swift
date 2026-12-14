@@ -72,14 +72,6 @@ extension JSONValue {
         return nil
     }
 
-    var intValue: Int? {
-        switch self {
-        case .int(let value): value
-        case .double(let value): Int(exactly: value.rounded())
-        default: nil
-        }
-    }
-
     var doubleValue: Double? {
         switch self {
         case .int(let value): Double(value)

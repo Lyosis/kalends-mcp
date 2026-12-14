@@ -55,7 +55,9 @@ extension Server {
                             Also return location, notes, url and attendees. These carry \
                             other people's writing, so they are withheld by default.
                             """),
-                        "limit": schema("integer", "Maximum events to return. Defaults to 100, capped at 500."),
+                        "limit": schema(
+                            "integer",
+                            "Maximum events to return, a whole number of at least 1. Defaults to 100, capped at 500."),
                     ],
                     required: ["start", "end"]),
                 tool(
@@ -70,7 +72,9 @@ extension Server {
                         "end": schema("string", "End of the range, ISO 8601."),
                         "calendarIds": arraySchema("Limit to these calendars."),
                         "includeDetails": schema("boolean", "Also return location, notes, url and attendees."),
-                        "limit": schema("integer", "Maximum events to return. Defaults to 100, capped at 500."),
+                        "limit": schema(
+                            "integer",
+                            "Maximum events to return, a whole number of at least 1. Defaults to 100, capped at 500."),
                     ],
                     required: ["query", "start", "end"]),
                 tool(
@@ -85,7 +89,8 @@ extension Server {
                     properties: [
                         "start": schema("string", "Start of the range to search, ISO 8601."),
                         "end": schema("string", "End of the range to search, ISO 8601."),
-                        "durationMinutes": schema("integer", "How long the opening must be."),
+                        "durationMinutes": schema(
+                            "integer", "How long the opening must be, in whole minutes, at least 1."),
                         "calendarIds": arraySchema("Consider only these calendars as busy."),
                         "dayStartHour": schema(
                             "integer",
@@ -266,26 +271,26 @@ extension Server {
     private func listEvents(_ arguments: JSONValue) async throws -> JSONValue {
         try await ensureAccess()
         let range = try requiredRange(arguments, limit: CalendarAccess.eventRangeLimit)
+        let limit = try EventLimit.read(arguments)
         let events = try await calendar.events(
             from: range.start, to: range.end, calendarIDs: calendarIDs(arguments))
-        return eventsResult(events, arguments: arguments)
+        return eventsResult(events, limit: limit, arguments: arguments)
     }
 
     private func searchEvents(_ arguments: JSONValue) async throws -> JSONValue {
         try await ensureAccess()
         let query = try requiredString(arguments, "query")
         let range = try requiredRange(arguments, limit: CalendarAccess.eventRangeLimit)
+        let limit = try EventLimit.read(arguments)
         let events = try await calendar.search(
             query: query, from: range.start, to: range.end, calendarIDs: calendarIDs(arguments))
-        return eventsResult(events, arguments: arguments)
+        return eventsResult(events, limit: limit, arguments: arguments)
     }
 
     private func findFreeSlots(_ arguments: JSONValue) async throws -> JSONValue {
         try await ensureAccess()
         let range = try requiredRange(arguments, limit: CalendarAccess.openingsRangeLimit)
-        guard let minutes = arguments["durationMinutes"]?.intValue, minutes > 0 else {
-            throw ToolFailure("durationMinutes must be a positive number of minutes.")
-        }
+        let minutes = try OpeningLength.read(arguments)
         let hours = try WorkingHours(arguments: arguments)
 
         let slots = try await calendar.freeSlots(
@@ -434,9 +439,8 @@ extension Server {
 
     // MARK: - Shaping
 
-    private func eventsResult(_ events: [EventInfo], arguments: JSONValue) -> JSONValue {
+    private func eventsResult(_ events: [EventInfo], limit: Int, arguments: JSONValue) -> JSONValue {
         let includeDetails = arguments["includeDetails"]?.boolValue ?? false
-        let limit = min(max(arguments["limit"]?.intValue ?? 100, 1), 500)
         let shown = Array(events.prefix(limit))
 
         return toolResult(
