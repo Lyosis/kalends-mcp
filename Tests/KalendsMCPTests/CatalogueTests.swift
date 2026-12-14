@@ -25,6 +25,6 @@ struct CatalogueTests {
     func parseError() async throws {
         let reply = try #require(await Server().respond(to: "not json"))
         let decoded = try JSONDecoder().decode(JSONValue.self, from: Data(reply.utf8))
-        #expect(decoded["error"]?["code"]?.intValue == -32700)
+        #expect(decoded["error"]?["code"] == .int(-32700))
     }
 }
