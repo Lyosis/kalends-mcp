@@ -5,6 +5,7 @@ import EventKit
 import Foundation
 import Security
 
+// swiftlint:disable function_body_length - the report, one check after the other
 /// Measures what the process actually is, what the system actually grants it,
 /// and what it can actually read — in that order, with the checks that would
 /// invalidate the measurement reported alongside the results.
@@ -20,14 +21,14 @@ import Security
 func runSelfTest(attribution: SelfTestAttribution) async -> Bool {
     var passed = true
 
-    func check(_ label: String, _ value: String, ok: Bool?) {
-        let mark = switch ok {
+    func check(_ label: String, _ value: String, ok isOK: Bool?) {
+        let mark = switch isOK {
         case true: "ok  "
         case false: "FAIL"
         case nil: "    "
         }
         print("  [\(mark)] \(label.padding(toLength: 28, withPad: " ", startingAt: 0)) \(value)")
-        if ok == false { passed = false }
+        if isOK == false { passed = false }
     }
 
     print("Kalends \(serverVersion) — selftest")
@@ -177,6 +178,7 @@ func runSelfTest(attribution: SelfTestAttribution) async -> Bool {
         return passed
     }
 }
+// swiftlint:enable function_body_length
 
 /// The signing identifier recorded in an executable's code signature.
 /// The version in the plist an executable carries in its `__info_plist`
@@ -224,5 +226,7 @@ private func parentProcessDescription() -> String {
     var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN))
     let length = proc_pidpath(parent, &buffer, UInt32(buffer.count))
     guard length > 0 else { return "\(parent) (path unavailable)" }
+    // Shown to a person only: a byte that is not UTF-8 may as well show as �.
+    // swiftlint:disable:next optional_data_string_conversion
     return "\(parent) \(String(decoding: buffer.prefix(Int(length)), as: UTF8.self))"
 }

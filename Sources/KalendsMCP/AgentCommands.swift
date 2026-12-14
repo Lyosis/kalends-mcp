@@ -19,7 +19,10 @@ enum AgentCommands {
                 // Registering again leaves a running helper as it is.
                 report(
                     "note",
-                    "already registered: a helper still running an older copy switches to this one after its next request")
+                    """
+                    already registered: a helper still running an older copy switches to this one \
+                    after its next request
+                    """)
             }
         } catch {
             report("register", "FAILED — \(error.localizedDescription)")

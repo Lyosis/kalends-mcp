@@ -1,3 +1,6 @@
+// One type's operations on the calendar, kept together on purpose.
+// swiftlint:disable file_length
+
 import EventKit
 import Foundation
 
@@ -108,6 +111,7 @@ extension CalendarAccess {
         }
     }
 
+    // swiftlint:disable function_parameter_count - each one is a separate input of the search
     /// The working-hours openings of each day, given busy intervals that are
     /// sorted and merged.
     ///
@@ -146,6 +150,7 @@ extension CalendarAccess {
         }
         return slots
     }
+    // swiftlint:enable function_parameter_count
 
     // MARK: - Writing
 
@@ -186,6 +191,7 @@ extension CalendarAccess {
         let remainingSeries: EventInfo?
     }
 
+    // swiftlint:disable cyclomatic_complexity - one branch per field and per span, in order
     /// Changes an event. Returns it as it was and as it is, so the journal can
     /// say what to put back — the state after alone cannot.
     func update(
@@ -231,6 +237,7 @@ extension CalendarAccess {
         }
         return Update(before: before, after: after, remainingSeries: remainingSeries)
     }
+    // swiftlint:enable cyclomatic_complexity
 
     /// Refuses a new start or end for a whole series, before anything changes.
     ///
@@ -462,3 +469,5 @@ extension CalendarAccess {
         return result
     }
 }
+
+// swiftlint:enable file_length

@@ -53,6 +53,7 @@ public enum CalendarPermission {
         }
     }
 
+    // swiftlint:disable large_tuple - labelled, and read in one place: SetupModel
     /// Asks for full access, prompting if the system decides to.
     ///
     /// Returns the state as it stands afterwards rather than what the call
@@ -66,4 +67,5 @@ public enum CalendarPermission {
             return (false, current(), error.localizedDescription)
         }
     }
+    // swiftlint:enable large_tuple
 }

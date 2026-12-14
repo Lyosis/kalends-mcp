@@ -16,13 +16,14 @@ struct TimestampTests {
         Timestamp.parse(text, in: .gmt)
     }
 
+    // swiftlint:disable:next function_parameter_count - read at the call site as a date and time
     private func instant(
-        _ y: Int, _ mo: Int, _ d: Int, _ h: Int, _ mi: Int, _ s: Int = 0, offsetHours: Int
+        _ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int, _ second: Int = 0, offsetHours: Int
     ) throws -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: offsetHours * 3600))
-        return try #require(
-            calendar.date(from: DateComponents(year: y, month: mo, day: d, hour: h, minute: mi, second: s)))
+        return try #require(calendar.date(from: DateComponents(
+            year: year, month: month, day: day, hour: hour, minute: minute, second: second)))
     }
 
     @Test("A time without an offset keeps its time, read in the given zone")
@@ -84,7 +85,8 @@ struct TimestampTests {
         #expect(Timestamp.parse("2026-03-29T02:30:00", in: paris) == nil)
         #expect(try instant(2026, 3, 29, 3, 30, offsetHours: 2) == Timestamp.parse("2026-03-29T03:30:00", in: paris))
         // An explicit offset names an instant, so the gap does not apply.
-        #expect(try instant(2026, 3, 29, 2, 30, offsetHours: 1) == Timestamp.parse("2026-03-29T02:30:00+01:00", in: paris))
+        #expect(
+            try instant(2026, 3, 29, 2, 30, offsetHours: 1) == Timestamp.parse("2026-03-29T02:30:00+01:00", in: paris))
     }
 
     @Test("The edges of the accepted years")

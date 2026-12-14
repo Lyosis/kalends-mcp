@@ -1,0 +1,15 @@
+# SwiftLint configuration. Run Scripts/lint.sh before every commit: it fails on
+# any warning. Measured with SwiftLint 0.65.1.
+
+included:
+  - Sources
+  - Tests
+excluded:
+  - .build
+  - dist
+
+# The repository puts a comma after the last element of every multi-line
+# literal, so that adding an element touches one line. The rule enforces that
+# convention instead of forbidding it.
+trailing_comma:
+  mandatory_comma: true

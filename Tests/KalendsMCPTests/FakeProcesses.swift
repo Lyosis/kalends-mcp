@@ -9,9 +9,9 @@ final class FakeProcesses: ProcessInspector {
         let started: UInt64
         let name: String
         /// What the process was started with, as the kernel reports it.
-        var arguments: [String]? = nil
+        var arguments: [String]?
         /// What it is running now.
-        var executable: String? = nil
+        var executable: String?
     }
 
     var table: [pid_t: Process]
