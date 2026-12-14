@@ -48,9 +48,7 @@ public enum Ancestry {
         var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN))
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return nil }
-        // To be made failable in a change of its own, with its tests.
-        // swiftlint:disable:next optional_data_string_conversion
-        return String(decoding: buffer.prefix(Int(length)), as: UTF8.self)
+        return StrictUTF8.decode(buffer.prefix(Int(length)))
     }
 
     /// The arguments a process was started with, `argv[0]` included.
@@ -58,7 +56,7 @@ public enum Ancestry {
     /// Read from the kernel (`KERN_PROCARGS2`), not from the process: what a
     /// launcher was told to run stays readable after the program it started
     /// replaced itself with another. Nil when the kernel refuses — another
-    /// user's process, or one that has gone.
+    /// user's process, or one that has gone — or when a string is not UTF-8.
     public static func arguments(of pid: pid_t) -> [String]? {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
@@ -78,10 +76,7 @@ public enum Ancestry {
             guard index < size else { return nil }
             let start = index
             while index < size, buffer[index] != 0 { index += 1 }
-            // To be made failable in a change of its own, with its tests.
-            // swiftlint:disable:next optional_data_string_conversion
-            let text = String(decoding: buffer[start..<index], as: UTF8.self)
-            return text
+            return StrictUTF8.decode(buffer[start..<index])
         }
         guard nextString() != nil else { return nil }  // the executable path
         while index < size, buffer[index] == 0 { index += 1 }
@@ -95,11 +90,12 @@ public enum Ancestry {
         return arguments
     }
 
-    /// `path` with every symbolic link resolved, or nil if it does not exist.
+    /// `path` with every symbolic link resolved, or nil if it does not exist
+    /// or its resolution is not UTF-8.
     public static func resolvedPath(_ path: String) -> String? {
         guard let resolved = realpath(path, nil) else { return nil }
         defer { free(resolved) }
-        return String(cString: resolved)
+        return StrictUTF8.decode(UnsafeRawBufferPointer(start: resolved, count: strlen(resolved)))
     }
 
     /// Whether a running process satisfies a code signing requirement.
@@ -121,6 +117,8 @@ public enum Ancestry {
 
     /// The ancestry as readable paths, for diagnostics.
     public static func summary(from pid: pid_t = getpid()) -> String {
-        chain(from: pid).compactMap { path(of: $0) }.joined(separator: " <- ")
+        chain(from: pid)
+            .map { path(of: $0) ?? "pid \($0) (path unreadable)" }
+            .joined(separator: " <- ")
     }
 }
