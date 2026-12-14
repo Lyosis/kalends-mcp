@@ -1,3 +1,7 @@
+// The tool catalogue and its dispatch are one list each, a case per tool: they
+// grow with the tools, not with any one tool's logic.
+// swiftlint:disable file_length
+
 import KalendsIPC
 import KalendsSetup
 import EventKit
@@ -15,6 +19,7 @@ extension Server {
 
     // MARK: - Catalogue
 
+    // swiftlint:disable:next function_body_length - declarative: one entry per tool
     func toolList() -> JSONValue {
         .object([
             "tools": .array([
@@ -112,7 +117,12 @@ extension Server {
                         "location": schema("string", "Where it happens."),
                         "notes": schema("string", "Free text attached to the event."),
                         "url": schema("string", "A link to attach: http, https or mailto only."),
-                        "alarmMinutesBefore": schema("integer", "Add an alert this many whole minutes before the start: 0 (at the start) to \(AlarmMinutes.maximum) (four weeks)."),
+                        "alarmMinutesBefore": schema(
+                            "integer",
+                            """
+                            Add an alert this many whole minutes before the start: \
+                            0 (at the start) to \(AlarmMinutes.maximum) (four weeks).
+                            """),
                     ],
                     required: ["title", "start", "end"]),
                 tool(
@@ -176,12 +186,13 @@ extension Server {
                         "confirm": schema("boolean", "Must be true. Nothing is deleted without it."),
                     ],
                     required: ["id", "confirm"]),
-            ])
+            ]),
         ])
     }
 
     // MARK: - Dispatch
 
+    // swiftlint:disable:next cyclomatic_complexity - a switch with one case per tool
     func callTool(_ request: RPCRequest) async throws -> JSONValue {
         guard let name = request.arguments["name"]?.stringValue else {
             throw RPCError.invalidParams("Missing tool name")
@@ -240,8 +251,8 @@ extension Server {
     private func confirmAccess() async -> (state: AccessState?, refusal: String?) {
         let fresh = await FreshAccessState.read()
         switch FreshAccessState.decide(
-            inProcess: CalendarPermission.current(), fresh: fresh, uptime: AgentRestart.uptime)
-        {
+            inProcess: CalendarPermission.current(), fresh: fresh, uptime: AgentRestart.uptime
+        ) {
         case .proceed:
             return (fresh, nil)
         case .refuse(let state):
@@ -543,3 +554,5 @@ private func requiredRange(
 private func calendarIDs(_ arguments: JSONValue) -> [String]? {
     arguments["calendarIds"]?.arrayValue?.compactMap(\.stringValue)
 }
+
+// swiftlint:enable file_length

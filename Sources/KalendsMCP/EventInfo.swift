@@ -39,6 +39,7 @@ enum Timestamp {
     /// local time skipped by a daylight-saving change, all of which a lenient
     /// calendar would otherwise move somewhere else.
     static func parse(_ text: String, in timeZone: TimeZone = .current) -> Date? {
+        // swiftlint:disable:next line_length - one pattern reads better whole than cut
         let pattern = /(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:?\d{2})?)?/
         guard let match = text.wholeMatch(of: pattern.asciiOnlyDigits()) else { return nil }
         let (_, year, month, day, hour, minute, second, fraction, offset) = match.output

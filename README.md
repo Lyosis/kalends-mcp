@@ -303,6 +303,17 @@ The scratch path matters in a checkout inside iCloud Drive, for the reason the
 build script stages in `/tmp`: the file provider marks the test bundle with
 attributes `codesign` refuses, and `swift test` then fails to sign it.
 
+### Lint
+
+```sh
+Scripts/lint.sh
+```
+
+Runs SwiftLint (`brew install swiftlint`) with the repository's
+`.swiftlint.yml` and fails on any warning. There is no CI: run it before every
+commit. Where a rule is switched off for one place, a comment beside it says
+why.
+
 ### Notarising
 
 ```sh

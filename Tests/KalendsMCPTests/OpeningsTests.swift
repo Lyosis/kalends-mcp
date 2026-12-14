@@ -18,10 +18,10 @@ struct OpeningsTests {
     }
 
     private func openings(
-        _ busy: [DateInterval], from: Date, to: Date, minutes: Double = 30, hours: WorkingHours? = nil
+        _ busy: [DateInterval], from start: Date, to end: Date, minutes: Double = 30, hours: WorkingHours? = nil
     ) throws -> [DateInterval] {
         CalendarAccess.openings(
-            from: from, to: to,
+            from: start, to: end,
             busy: CalendarAccess.merge(busy.sorted { $0.start < $1.start }),
             minimum: minutes * 60,
             hours: try hours ?? WorkingHours(),
@@ -51,7 +51,8 @@ struct OpeningsTests {
     }
 
     private func at(_ hour: Int, _ minute: Int, month: Int, day: Int) throws -> Date {
-        try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute)))
+        try #require(calendar.date(from: DateComponents(
+            year: 2026, month: month, day: day, hour: hour, minute: minute)))
     }
 
     @Test("Busy time splits the day, and short gaps are dropped")
@@ -102,6 +103,6 @@ struct OpeningsTests {
         }
         let found = try openings(busy, from: start, to: end)
         #expect(found.count == 365 * 2)
-        #expect(found.allSatisfy { calendar.component(.hour, from: $0.start) == 9 || calendar.component(.hour, from: $0.start) == 13 })
+        #expect(found.allSatisfy { [9, 13].contains(calendar.component(.hour, from: $0.start)) })
     }
 }

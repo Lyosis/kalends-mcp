@@ -31,11 +31,13 @@ struct LocationWarning: View {
         switch location {
         case .translocated:
             Text(
+                // swiftlint:disable:next line_length - a String Catalog key, kept whole
                 "macOS is running a temporary copy of Kalends because it was opened where it was downloaded. Move it to the Applications folder, then open it again.",
                 bundle: .module
             )
         case .elsewhere, .installed:
             Text(
+                // swiftlint:disable:next line_length - a String Catalog key, kept whole
                 "The background service and your client's configuration point to where Kalends is, so it has to stay in an Applications folder. Move it there, then open it again.",
                 bundle: .module
             )

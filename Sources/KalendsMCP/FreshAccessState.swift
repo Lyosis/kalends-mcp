@@ -79,6 +79,8 @@ enum FreshAccessState {
                 // child never blocks writing it before this reads.
                 let data = (try? reader.readToEnd()) ?? Data()
                 let succeeded = child.terminationReason == .exit && child.terminationStatus == 0
+                // parse accepts one known word only: anything not UTF-8 fails it.
+                // swiftlint:disable:next optional_data_string_conversion
                 answer(succeeded ? parse(String(decoding: data, as: UTF8.self)) : nil)
             }
             do {
