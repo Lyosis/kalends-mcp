@@ -42,7 +42,8 @@ struct BundleLocationTests {
     // The path observed on 2026-12-12, opening the notarised zip unmoved.
     @Test("A copy macOS translocated is recognised as such")
     func translocated() {
-        let path = "/private/var/folders/3l/2hwqsrj907l13_t3lnsw6xd40000gn/T/AppTranslocation/B4CC3CA4-8C5C-4E31-BF04-A7CB2972DE65/d/Kalends.app"
+        let path = "/private/var/folders/3l/2hwqsrj907l13_t3lnsw6xd40000gn/T/AppTranslocation/"
+            + "B4CC3CA4-8C5C-4E31-BF04-A7CB2972DE65/d/Kalends.app"
         #expect(Self.location(path) == .translocated)
     }
 

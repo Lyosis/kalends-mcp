@@ -48,6 +48,8 @@ public enum Ancestry {
         var buffer = [UInt8](repeating: 0, count: Int(MAXPATHLEN))
         let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
         guard length > 0 else { return nil }
+        // To be made failable in a change of its own, with its tests.
+        // swiftlint:disable:next optional_data_string_conversion
         return String(decoding: buffer.prefix(Int(length)), as: UTF8.self)
     }
 
@@ -76,6 +78,8 @@ public enum Ancestry {
             guard index < size else { return nil }
             let start = index
             while index < size, buffer[index] != 0 { index += 1 }
+            // To be made failable in a change of its own, with its tests.
+            // swiftlint:disable:next optional_data_string_conversion
             let text = String(decoding: buffer[start..<index], as: UTF8.self)
             return text
         }

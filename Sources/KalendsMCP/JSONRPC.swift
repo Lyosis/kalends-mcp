@@ -88,6 +88,8 @@ enum RPCResponse {
             log("dropped a reply that could not be encoded")
             return nil
         }
+        // JSONEncoder writes UTF-8: nothing to replace.
+        // swiftlint:disable:next optional_data_string_conversion
         return String(decoding: data, as: UTF8.self)
     }
 }

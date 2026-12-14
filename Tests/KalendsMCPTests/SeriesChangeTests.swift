@@ -21,7 +21,8 @@ struct SeriesChangeTests {
     ])
     func refused(_ start: Bool, _ end: Bool) {
         #expect(throws: CalendarError.self) {
-            try CalendarAccess.checkSeriesChange(draft(start: start, end: end), scope: .series, seriesStart: seriesStart)
+            try CalendarAccess.checkSeriesChange(
+                draft(start: start, end: end), scope: .series, seriesStart: seriesStart)
         }
     }
 

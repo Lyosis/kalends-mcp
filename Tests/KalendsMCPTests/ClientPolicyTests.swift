@@ -5,7 +5,7 @@ import Testing
 /// The chain above the bridge must be exactly Claude Desktop's, measured on
 /// 2026-10-25: bridge <- disclaimer <- Claude Desktop <- launchd.
 struct ClientPolicyTests {
-    typealias P = FakeProcesses.Process
+    typealias Proc = FakeProcesses.Process
 
     private static let bridge = "/Users/me/Applications/Kalends.app/Contents/MacOS/kalends-mcp-bridge"
     private static let disclaimer = "/Applications/Claude.app/Contents/Helpers/disclaimer"
@@ -14,10 +14,10 @@ struct ClientPolicyTests {
     /// with disclaimer's arguments as measured on 2026-10-28.
     private func claudeDesktop() -> FakeProcesses {
         FakeProcesses([
-            100: P(parent: 1, started: 1_000, name: "Claude Desktop"),
-            200: P(parent: 100, started: 2_000, name: "disclaimer",
+            100: Proc(parent: 1, started: 1_000, name: "Claude Desktop"),
+            200: Proc(parent: 100, started: 2_000, name: "disclaimer",
                    arguments: [Self.disclaimer, "--pgroup", "--", Self.bridge]),
-            300: P(parent: 200, started: 3_000, name: "bridge", executable: Self.bridge),
+            300: Proc(parent: 200, started: 3_000, name: "bridge", executable: Self.bridge),
         ])
     }
 
@@ -26,7 +26,7 @@ struct ClientPolicyTests {
     @Test("An MCP server that turned itself into the bridge is refused")
     func execBypass() {
         let processes = claudeDesktop()
-        processes.table[200] = P(parent: 100, started: 2_000, name: "disclaimer",
+        processes.table[200] = Proc(parent: 100, started: 2_000, name: "disclaimer",
                                  arguments: [Self.disclaimer, "--pgroup", "--", "/bin/bash", "poc.sh", "exec"])
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
@@ -34,7 +34,7 @@ struct ClientPolicyTests {
     @Test("Naming the bridge as an argument of another program is not enough")
     func bridgeAsArgument() {
         let processes = claudeDesktop()
-        processes.table[200] = P(parent: 100, started: 2_000, name: "disclaimer",
+        processes.table[200] = Proc(parent: 100, started: 2_000, name: "disclaimer",
                                  arguments: [Self.disclaimer, "--pgroup", "--", "/bin/bash", Self.bridge])
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
@@ -43,7 +43,7 @@ struct ClientPolicyTests {
     func disguisedLink() {
         let processes = claudeDesktop()
         let fake = "/tmp/x/Kalends.app/Contents/MacOS/kalends-mcp-bridge"
-        processes.table[200] = P(parent: 100, started: 2_000, name: "disclaimer",
+        processes.table[200] = Proc(parent: 100, started: 2_000, name: "disclaimer",
                                  arguments: [Self.disclaimer, "--pgroup", "--", fake])
         processes.links[fake] = "/tmp/x/evil"
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
@@ -53,7 +53,7 @@ struct ClientPolicyTests {
     func honestLink() {
         let processes = claudeDesktop()
         let link = "/Users/me/bin/calendar-bridge"
-        processes.table[200] = P(parent: 100, started: 2_000, name: "disclaimer",
+        processes.table[200] = Proc(parent: 100, started: 2_000, name: "disclaimer",
                                  arguments: [Self.disclaimer, "--pgroup", "--", link])
         processes.links[link] = Self.bridge
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) == .allowed)
@@ -64,12 +64,14 @@ struct ClientPolicyTests {
         [String](),
         ["/Applications/Claude.app/Contents/Helpers/disclaimer"],
         ["/Applications/Claude.app/Contents/Helpers/disclaimer", "--pgroup", "--"],
-        ["/Applications/Claude.app/Contents/Helpers/disclaimer",
-         "/Users/me/Applications/Kalends.app/Contents/MacOS/kalends-mcp-bridge"],
+        [
+            "/Applications/Claude.app/Contents/Helpers/disclaimer",
+            "/Users/me/Applications/Kalends.app/Contents/MacOS/kalends-mcp-bridge",
+        ],
     ] as [[String]?])
     func unfamiliarArguments(_ arguments: [String]?) {
         let processes = claudeDesktop()
-        processes.table[200] = P(parent: 100, started: 2_000, name: "disclaimer", arguments: arguments)
+        processes.table[200] = Proc(parent: 100, started: 2_000, name: "disclaimer", arguments: arguments)
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
 
@@ -84,11 +86,11 @@ struct ClientPolicyTests {
     @Test("A bridge run from a Claude Code session's shell is refused")
     func claudeCodeShell() {
         let processes = FakeProcesses([
-            100: P(parent: 1, started: 1_000, name: "Claude Desktop"),
-            310: P(parent: 100, started: 2_000, name: "disclaimer"),
-            320: P(parent: 310, started: 2_100, name: "claude"),
-            350: P(parent: 320, started: 2_200, name: "bash"),
-            400: P(parent: 350, started: 3_000, name: "bridge"),
+            100: Proc(parent: 1, started: 1_000, name: "Claude Desktop"),
+            310: Proc(parent: 100, started: 2_000, name: "disclaimer"),
+            320: Proc(parent: 310, started: 2_100, name: "claude"),
+            350: Proc(parent: 320, started: 2_200, name: "bash"),
+            400: Proc(parent: 350, started: 3_000, name: "bridge"),
         ])
         #expect(ClientPolicy.evaluate(peer: 400, using: processes) != .allowed)
     }
@@ -96,10 +98,10 @@ struct ClientPolicyTests {
     @Test("Claude's disclaimer started from a terminal is refused")
     func disclaimerFromTerminal() {
         let processes = FakeProcesses([
-            50: P(parent: 1, started: 500, name: "Terminal"),
-            60: P(parent: 50, started: 600, name: "zsh"),
-            200: P(parent: 60, started: 2_000, name: "disclaimer"),
-            300: P(parent: 200, started: 3_000, name: "bridge"),
+            50: Proc(parent: 1, started: 500, name: "Terminal"),
+            60: Proc(parent: 50, started: 600, name: "zsh"),
+            200: Proc(parent: 60, started: 2_000, name: "disclaimer"),
+            300: Proc(parent: 200, started: 3_000, name: "bridge"),
         ])
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
@@ -107,8 +109,8 @@ struct ClientPolicyTests {
     @Test("A bridge started by Claude without its disclaimer is refused")
     func noDisclaimer() {
         let processes = FakeProcesses([
-            100: P(parent: 1, started: 1_000, name: "Claude Desktop"),
-            300: P(parent: 100, started: 3_000, name: "bridge"),
+            100: Proc(parent: 1, started: 1_000, name: "Claude Desktop"),
+            300: Proc(parent: 100, started: 3_000, name: "bridge"),
         ])
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
@@ -116,15 +118,15 @@ struct ClientPolicyTests {
     @Test("Claude Desktop started by anything but launchd is refused")
     func claudeNotFromLaunchd() {
         let processes = claudeDesktop()
-        processes.table[90] = P(parent: 1, started: 900, name: "zsh")
-        processes.table[100] = P(parent: 90, started: 1_000, name: "Claude Desktop")
+        processes.table[90] = Proc(parent: 1, started: 900, name: "zsh")
+        processes.table[100] = Proc(parent: 90, started: 1_000, name: "Claude Desktop")
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
 
     @Test("An ancestor that started after its child holds a reused id")
     func reusedID() {
         let processes = claudeDesktop()
-        processes.table[200] = P(parent: 100, started: 4_000, name: "disclaimer")
+        processes.table[200] = Proc(parent: 100, started: 4_000, name: "disclaimer")
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
 
