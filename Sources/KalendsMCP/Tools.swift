@@ -82,7 +82,8 @@ extension Server {
                     """
                     Find openings of at least a given length, within working hours, over \
                     a range of up to one year. Events marked free do not block a slot, \
-                    nor do all-day events from calendars that record no availability — \
+                    nor do cancelled events, invitations the person declined, or \
+                    all-day events from calendars that record no availability — \
                     birthdays and public holidays. A day off is therefore not excluded: \
                     check list_events when that matters.
                     """,
