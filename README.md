@@ -34,9 +34,9 @@ To check from Claude, ask it to run `check_access`; from a terminal,
 `~/Applications/Kalends.app/Contents/MacOS/kalends-mcp --selftest` (or the
 same path under `/Applications`).
 
-**Updating:** replace the app where it is and restart Claude Desktop — see
-*Updating* under [the setup window](#the-setup-window) for what happens to the
-helper.
+**Updating:** quit Claude Desktop, replace the app where it is, and start
+Claude Desktop again — see *Updating* under [the setup window](#the-setup-window)
+for what happens to the helper.
 
 **Uninstalling:**
 
@@ -175,8 +175,11 @@ version, which then exits once no other request is under way, and launchd
 starts the new one for the next. A fix in the new version therefore applies
 from the second request on. Overwriting the executable in place (`cp` onto the
 file itself) is not seen; replace the whole app. The bridge does not restart
-itself: the client starts it once per session and keeps it, so **restart Claude
-Desktop after updating** for the new bridge to be used.
+itself: the client starts it once per session and keeps it, so **quit Claude
+Desktop before updating and start it again after**. A bridge that is running
+when the old app goes to the Trash runs on from the Trash, and no longer matches
+the program Claude Desktop was told to run: its requests are refused, with an
+error that says to restart Claude Desktop, until it is replaced by a new one.
 
 The helper never asks for calendar access itself: it is granted here. A process
 that is already running never sees the permission change — macOS keeps the

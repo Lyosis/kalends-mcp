@@ -75,6 +75,38 @@ struct ClientPolicyTests {
         #expect(ClientPolicy.evaluate(peer: 300, using: processes) != .allowed)
     }
 
+    /// Measured on 2026-12-14: the app was moved to the Trash and replaced
+    /// while Claude Desktop ran, and its bridge followed the old copy.
+    @Test("A bridge whose app was moved away is refused, and the log says where each side points")
+    func movedApp() {
+        let processes = claudeDesktop()
+        let trashed = "/Users/me/.Trash/Kalends.app 14-50-24-718.app/Contents/MacOS/kalends-mcp-bridge"
+        processes.table[300]?.executable = trashed
+        #expect(ClientPolicy.evaluate(peer: 300, using: processes) == .refused(
+            "disclaimer (200) was not started to run the bridge: "
+                + "it was told to run \(Self.bridge), the bridge runs \(trashed)"
+        ))
+        #expect(ClientPolicy.refusalMessage.contains("updated or moved"))
+    }
+
+    @Test("The refusal reason names what the launcher ran instead", arguments: [
+        ([Self.disclaimer, "--pgroup", "--", "/bin/bash", "poc.sh"] as [String]?, [String: String](),
+         "it was told to run /bin/bash, the bridge runs \(Self.bridge)"),
+        ([Self.disclaimer, "--pgroup", "--", "/Users/me/bin/cal"], ["/Users/me/bin/cal": "/tmp/evil"],
+         "it was told to run /Users/me/bin/cal, which resolves to /tmp/evil, the bridge runs \(Self.bridge)"),
+        (nil, [:], "it was told to run nothing readable, the bridge runs \(Self.bridge)"),
+    ])
+    func mismatchReason(arguments: [String]?, links: [String: String], ending: String) {
+        let processes = claudeDesktop()
+        processes.table[200]?.arguments = arguments
+        processes.links = links
+        guard case .refused(let reason) = ClientPolicy.evaluate(peer: 300, using: processes) else {
+            Issue.record("allowed")
+            return
+        }
+        #expect(reason.hasSuffix(ending))
+    }
+
     @Test("The measured Claude Desktop chain is allowed")
     func allowed() {
         #expect(ClientPolicy.evaluate(peer: 300, using: claudeDesktop()) == .allowed)

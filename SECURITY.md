@@ -78,8 +78,11 @@ the start time is read again after the signature check, so the process that
 passed is the one that was measured.
 
 **A refused client is told so.** Every request on a refused connection gets a
-JSON-RPC error (`-32001`) saying that only Claude Desktop is accepted. Which
-process was where goes to the log, not to the model:
+JSON-RPC error (`-32001`) saying that only Claude Desktop is accepted, and to
+restart Claude Desktop if Kalends was updated or moved while it ran: a bridge
+started from the old copy no longer matches what `disclaimer` was told to run.
+Which process was where, and both paths of that comparison, go to the log, not
+to the model:
 
 ```sh
 log show --last 10m --predicate 'subsystem == "com.wilfrid.B.kalends"'
