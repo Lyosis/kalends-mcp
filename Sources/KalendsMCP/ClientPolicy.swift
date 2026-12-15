@@ -69,9 +69,16 @@ enum ClientPolicy {
 
     /// What the client is told when it is refused. The detail — which process
     /// was where — goes to the log, not to the model.
+    ///
+    /// The second sentence is the cause seen in practice: an app replaced
+    /// while Claude Desktop runs leaves its bridge running from the old copy,
+    /// which no longer matches what Claude was told to run. Measured on
+    /// 2026-12-14, with the old copy in the Trash.
     static let refusalMessage = """
         Kalends accepts only Claude Desktop as its client, and this \
-        connection did not come from it. See SECURITY.md in the project's repository.
+        connection did not come from it. If Kalends was updated or moved while \
+        Claude Desktop was running, restart Claude Desktop. \
+        See SECURITY.md in the project's repository.
         """
 
     enum Verdict: Equatable, Sendable {
@@ -102,12 +109,13 @@ enum ClientPolicy {
                 return .refused("process \(parent) is not \(step.name)")
             }
             if step.launchesPeer {
-                guard let launched = launchedProgram(arguments: system.arguments(of: parent))
-                        .flatMap(system.resolvedPath),
-                      let running = system.executablePath(of: peer),
-                      launched == running
-                else {
-                    return .refused("\(step.name) (\(parent)) was not started to run the bridge")
+                let named = launchedProgram(arguments: system.arguments(of: parent))
+                let launched = named.flatMap(system.resolvedPath)
+                let running = system.executablePath(of: peer)
+                guard let launched, let running, launched == running else {
+                    return .refused(launchMismatch(
+                        step: step, parent: parent, named: named, launched: launched, running: running
+                    ))
                 }
             }
             guard system.startTime(of: parent) == started else {
@@ -121,6 +129,23 @@ enum ClientPolicy {
             return .refused("\(steps.last?.name ?? "the client") was not started by launchd")
         }
         return .allowed
+    }
+
+    /// Why a launcher fails the check, with both sides of the comparison: the
+    /// same words otherwise cover an MCP server that became the bridge and a
+    /// bridge whose app was moved after it started, which the paths tell apart.
+    static func launchMismatch(
+        step: Step, parent: pid_t, named: String?, launched: String?, running: String?
+    ) -> String {
+        let told =
+            switch (named, launched) {
+            case (nil, _): "nothing readable"
+            case (let named?, nil): "\(named), which does not resolve"
+            case (let named?, let launched?) where launched == named: named
+            case (let named?, let launched?): "\(named), which resolves to \(launched)"
+            }
+        return "\(step.name) (\(parent)) was not started to run the bridge: "
+            + "it was told to run \(told), the bridge runs \(running ?? "from an unreadable path")"
     }
 
     /// The program a launcher was told to run: the first argument after `--`,
