@@ -182,8 +182,12 @@ file itself) is not seen; replace the whole app. The bridge does not restart
 itself: the client starts it once per session and keeps it, so **quit Claude
 Desktop before updating and start it again after**. A bridge that is running
 when the old app goes to the Trash runs on from the Trash, and no longer matches
-the program Claude Desktop was told to run: its requests are refused, with an
-error that says to restart Claude Desktop, until it is replaced by a new one.
+the program Claude Desktop was told to run, so the new helper refuses it. In
+the measurements of 2026-12-14 and 2026-12-15, one request got an error that
+says to restart Claude Desktop, and by the next request Claude Desktop had
+started a new bridge, which went through; the old one may stay running, unused,
+until Claude Desktop quits. What makes Claude Desktop start a new bridge is not
+known, so restarting it remains the way to be sure.
 
 The helper never asks for calendar access itself: it is granted here. A process
 that is already running never sees the permission change — macOS keeps the
