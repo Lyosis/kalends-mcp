@@ -67,7 +67,13 @@ extension CalendarAccess {
         hours: WorkingHours
     ) throws -> [DateInterval] {
         let busy = try events(from: start, to: end, calendarIDs: calendarIDs)
-            .filter { Self.blocksTime(availability: $0.availability, isAllDay: $0.isAllDay) }
+            .filter {
+                Self.blocksTime(
+                    availability: $0.availability,
+                    isAllDay: $0.isAllDay,
+                    isCancelled: $0.isCancelled,
+                    declinedByMe: $0.declinedByMe)
+            }
             .filter { $0.end > $0.start }
             .map { DateInterval(start: $0.start, end: $0.end) }
             .sorted { $0.start < $1.start }
@@ -84,13 +90,21 @@ extension CalendarAccess {
 
     /// Whether an event makes the person unavailable.
     ///
-    /// An event marked free does not. Nor does an all-day event whose calendar
+    /// A cancelled event does not, nor does an invitation the person declined,
+    /// whatever availability they still carry: both stay in the calendar until
+    /// someone deletes them. Any other answer to an invitation — pending,
+    /// tentative, delegated — goes by its availability, as below.
+    ///
+    /// Otherwise, an event marked free does not. Nor does an all-day event whose calendar
     /// records no availability at all: measured on 2026-10-25, every birthday
     /// and every public holiday reports it that way, and counting them as busy
     /// emptied the whole day around them. A *timed* event without availability
     /// still blocks — a subscribed calendar can carry real appointments.
-    static func blocksTime(availability: String, isAllDay: Bool) -> Bool {
-        switch availability {
+    static func blocksTime(
+        availability: String, isAllDay: Bool, isCancelled: Bool, declinedByMe: Bool
+    ) -> Bool {
+        if isCancelled || declinedByMe { return false }
+        return switch availability {
         case "free": false
         case "unknown": !isAllDay
         default: true

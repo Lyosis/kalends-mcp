@@ -190,6 +190,12 @@ struct EventInfo: Sendable {
     /// series deleted in one call can be recreated by hand.
     let recurrence: String?
     let availability: String
+    /// Cancelled by its organiser but still in the calendar.
+    let isCancelled: Bool
+    /// The person declined the invitation. Read from the attendee EventKit
+    /// marks as the current user: an invitation sent to an address it does
+    /// not tie to this account reads false, and keeps the time busy.
+    let declinedByMe: Bool
     let location: String?
     let notes: String?
     let url: String?
@@ -218,6 +224,10 @@ struct EventInfo: Sendable {
             case .notSupported: "unknown"
             @unknown default: "unknown"
             }
+        isCancelled = event.status == .canceled
+        declinedByMe = event.attendees?.contains {
+            $0.isCurrentUser && $0.participantStatus == .declined
+        } ?? false
         location = event.location
         notes = event.notes
         url = event.url?.absoluteString
