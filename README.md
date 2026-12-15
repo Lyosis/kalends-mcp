@@ -4,7 +4,7 @@ A calendar MCP server for macOS. Kalends gives Claude access to the Calendar
 app — iCloud calendars included — the way the Google Calendar connector does,
 but reading the calendar database already on your Mac rather than a web API.
 
-> **Status: 0.1.0, the first release.** Signed with a Developer ID and
+> **Status: 0.1.1.** Signed with a Developer ID and
 > notarised by Apple. Read [SECURITY.md](SECURITY.md) before installing — it
 > says plainly what the client policy protects and what it does not.
 
@@ -83,6 +83,10 @@ occurrence with `futureEvents`, which the refusal names.
 Event titles, locations, notes and attendee names are written by other people
 and arrive unfiltered from invitations. Responses carrying them say so, and the
 free-text fields are withheld unless a caller asks for `includeDetails`.
+
+**Known limitation:** `find_free_slots` counts declined invitations and
+cancelled events as busy, so it can miss an opening they cover. A fix is
+written and waits for a test with a real invitation.
 
 ## Why this is not a plain stdio server
 
