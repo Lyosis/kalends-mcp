@@ -23,9 +23,9 @@
 	<!-- Must equal serverVersion (Version.swift): VersionTests fails on drift in
 	     the sources, and --selftest on the installed bundle. -->
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.1.1</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.4</string>
 	<!-- Deliberately neither LSBackgroundOnly nor LSUIElement: the bundle's main
